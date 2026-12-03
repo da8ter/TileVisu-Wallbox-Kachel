@@ -589,35 +589,33 @@ class TileVisuWallboxKachel extends IPSModuleStrict
         return false;
     }
 
+    // Füllt die Statuszuordnung aus den Optionen der Darstellung (Aufzählung, Wertanzeige) oder aus dem Profil
     public function UpdateList(int $StatusID): void
     {
-        $listData = []; // Hier sammeln Sie die Daten für Ihre Liste
-    
-        $id = $StatusID;
-
-        // Prüfen, ob die übergebene ID einer existierenden Variable entspricht
-        if (IPS_VariableExists($id)) {
-            // Auslesen des Variablenprofils
-            $variable = IPS_GetVariable($id);
-            $profileName = $variable['VariableCustomProfile'] ?: $variable['VariableProfile'];
-            
-            if ($profileName != '') {
-                $profile = IPS_GetVariableProfile($profileName);
-    
-                // Durchlaufen der Profilassoziationen
-                foreach ($profile['Associations'] as $association) {
-                    $listData[] = [
-                        'AssoziationName' => $association['Name'],
-                        'AssoziationValue' => $association['Value'],
-                        'Bildauswahl' => 'goe_aus',
-                        'StatusColor' => '-1'
-                    ];
+        $entries = [];
+        if (IPS_VariableExists($StatusID)) {
+            $presentation = IPS_GetVariablePresentation($StatusID);
+            $options = json_decode((string) ($presentation['OPTIONS'] ?? ''), true);
+            if (is_array($options)) {
+                foreach ($options as $option) {
+                    $entries[] = [$option['Caption'] ?? '', $option['Value'] ?? null];
                 }
             }
-        } 
-    
-        // Konvertieren Sie Ihre Liste in JSON und aktualisieren Sie das Konfigurationsformular
-        $jsonListData = json_encode($listData);
-        $this->UpdateFormField('ProfilAssoziazionen', 'values', $jsonListData);
+            if ($entries === []) {
+                // Ein Profil zählt nur als Darstellung „Altes Profil“ oder ganz ohne Darstellung
+                $variable = IPS_GetVariable($StatusID);
+                $profileName = $presentation['PROFILE']
+                    ?? (isset($presentation['PRESENTATION']) ? '' : ($variable['VariableCustomProfile'] ?: $variable['VariableProfile']));
+                if (is_string($profileName) && $profileName !== '' && IPS_VariableProfileExists($profileName)) {
+                    foreach (IPS_GetVariableProfile($profileName)['Associations'] as $association) {
+                        $entries[] = [$association['Name'], $association['Value']];
+                    }
+                }
+            }
+        }
+        $listData = array_map(static fn (array $entry): array => [
+            'AssoziationName' => $entry[0], 'AssoziationValue' => $entry[1], 'Bildauswahl' => 'goe_aus', 'StatusColor' => -1,
+        ], $entries);
+        $this->UpdateFormField('ProfilAssoziazionen', 'values', json_encode($listData));
     }
 }

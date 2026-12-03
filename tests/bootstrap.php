@@ -127,6 +127,13 @@ function IPS_GetVariable(int $VariableID): array
 }
 function GetValue(int $VariableID): mixed { return IPS_GetVariable($VariableID)['value']; }
 function GetValueFormatted(int $VariableID): string { return IPS_GetVariable($VariableID)['formatted']; }
+// Wie Symcon: eine eigene Darstellung, sonst ein Profil als Darstellung „Altes Profil“ (PROFILE), sonst leer
+function IPS_GetVariablePresentation(int $VariableID): array
+{
+    $variable = IPS_GetVariable($VariableID);
+    $profile = $variable['VariableCustomProfile'] ?: $variable['VariableProfile'];
+    return $variable['presentation'] ?? ($profile !== '' ? ['PRESENTATION' => '{4153A8D4-5C33-C65F-C1F3-7B61AAF99B1C}', 'PROFILE' => $profile] : []);
+}
 function IPS_VariableProfileExists(string $ProfileName): bool { return isset($GLOBALS['profiles'][$ProfileName]); }
 function IPS_GetVariableProfile(string $ProfileName): array
 {

@@ -77,10 +77,35 @@ foreach (['SOCschalter', 'SOC', 'Verriegelung', 'Zugangskontrolle', 'Kabel', 'bg
     }
 }
 $m->UpdateList(101);
-check($m->formFields === [['ProfilAssoziazionen', 'values', json_encode([
-    ['AssoziationName' => 'Bereit', 'AssoziationValue' => 0.0, 'Bildauswahl' => 'goe_aus', 'StatusColor' => '-1'],
-    ['AssoziationName' => 'Laden', 'AssoziationValue' => 2.0, 'Bildauswahl' => 'goe_aus', 'StatusColor' => '-1'],
-])]], 'UpdateList fills the status mapping from the profile as before');
+$liste = static fn (array $zeilen): array => [['ProfilAssoziazionen', 'values', json_encode(array_map(static fn (array $z): array =>
+    ['AssoziationName' => $z[0], 'AssoziationValue' => $z[1], 'Bildauswahl' => 'goe_aus', 'StatusColor' => -1], $zeilen))]];
+check($m->formFields === $liste([['Bereit', 0.0], ['Laden', 2.0]]), 'UpdateList fills the status mapping from the profile, StatusColor -1 as a number');
+$aufzaehlung = ['PRESENTATION' => '{52D9E126-D7D2-2CBB-5E62-4CF7BA7C5D82}', 'OPTIONS' => json_encode([
+    ['Caption' => 'Frei', 'Color' => -1, 'IconActive' => false, 'IconValue' => '', 'Value' => 1],
+    ['Caption' => 'Lädt', 'Color' => -1, 'IconActive' => false, 'IconValue' => '', 'Value' => 2],
+])];
+$GLOBALS['variables'][101]['presentation'] = $aufzaehlung;
+$m->formFields = [];
+$m->UpdateList(101);
+check($m->formFields === $liste([['Frei', 1], ['Lädt', 2]]), 'UpdateList takes the options of an enumeration presentation (before the profile)');
+$GLOBALS['variables'][101]['presentation'] = ['PRESENTATION' => '{3319437D-7CDE-699D-750A-3C6A3841FA75}', 'OPTIONS' => json_encode([
+    ['Caption' => 'Aus', 'ColorActive' => true, 'ColorValue' => 1, 'Value' => false], ['Caption' => 'An', 'ColorActive' => true, 'ColorValue' => 2, 'Value' => true],
+])];
+$m->formFields = [];
+$m->UpdateList(101);
+check($m->formFields === $liste([['Aus', false], ['An', true]]), 'UpdateList takes the options of a value presentation');
+$GLOBALS['variables'][101]['presentation'] = ['PRESENTATION' => '{3319437D-7CDE-699D-750A-3C6A3841FA75}', 'OPTIONS' => '[]', 'SUFFIX' => ' %'];
+$m->formFields = [];
+$m->UpdateList(101);
+check($m->formFields === $liste([]), 'A presentation without options gives an empty list (an old profile underneath does not count)');
+unset($GLOBALS['variables'][101]['presentation']);
+$GLOBALS['variables'][101]['VariableProfile'] = 'Gelöscht';
+$m->formFields = [];
+$m->UpdateList(101);
+check($m->formFields === $liste([]), 'A profile that no longer exists gives an empty list instead of an error');
+$m->formFields = [];
+$m->UpdateList(99999);
+check($m->formFields === $liste([]), 'An unknown variable gives an empty list');
 
 echo '--- Statusfarben und Schriftgrößen' . PHP_EOL;
 world();
