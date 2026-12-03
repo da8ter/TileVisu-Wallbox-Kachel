@@ -58,12 +58,12 @@ Name     | Beschreibung
 -------- | ------------------
 Statusvariable|Variable, die den aktuellen Status der Wallbox wiedergibt. Die Zuordnung füllt sich beim Auswählen der Variable aus den Optionen ihrer Darstellung (Aufzählung, Wertanzeige mit Optionen) oder aus ihrem Variablenprofil, samt der dort eingestellten Farben.
 Schriftgröße|Schriftgröße des Statustextes in Pixel (8 bis 36).
-Zuordnung|Zuweisung von Animation, Farbe und Bild je nach Wallbox-Status.
+Zuordnung|Zuweisung von Animation (Laden, Aus, Fertig, Warten, Fehler), Farbe und Bild je nach Wallbox-Status. Beim Laden zeigt die LED je Phase einen umlaufenden Schweif, der mit der Ladeleistung länger wird.
 
 __Ladeleistung-Anzeige__
 Name     | Beschreibung
 -------- | ------------------
-Aktuelle Ladeleistung|Variablen für aktuelle Ladeleistung in KW
+Aktuelle Ladeleistung|Variable für die aktuelle Ladeleistung in kW. Liefert sie W (Werte über 100), rechnet die LED-Animation selbst in kW um.
 Maximale Ladeleistung|Variablen für maximale Ladeleistung in KW
 Farbe Farbverlauf 1|Farbe 1 des Balken-Farbverlaufs.
 Farbe Farbverlauf 2|Farbe 3 des Balken-Farbverlaufs.

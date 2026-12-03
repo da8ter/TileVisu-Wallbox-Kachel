@@ -178,6 +178,10 @@
                   {
                     "caption": "Waiting",
                     "value": "warten_animation"
+                  },
+                  {
+                    "caption": "Error",
+                    "value": "error_animation"
                   }
                 ]
               }

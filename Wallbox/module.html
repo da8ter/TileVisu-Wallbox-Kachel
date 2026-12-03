@@ -165,12 +165,15 @@
             --error_color: inherit; /* Default-Farbe, wird dynamisch gesetzt */
             --ladeleistung_prozent_round: calc(var(--ladeleistung) / var(--maxladeleistungvalue) * 100%);
             --led_color: #0fff;
+            /* Ladeleistung der LED in kW (0 bis 22), gesetzt von setLedLeistung. Der Startwert hält die Verläufe
+               gültig: ohne ihn verwirft der Browser den ganzen Hintergrund und die LED bleibt unsichtbar. */
+            --led_leistung: 0;
             /* Farbverlauf für 1-phasiges Laden */
-            --led_1p_1_position: calc(95% - (var(--ladeleistung) * 4%));
+            --led_1p_1_position: calc(95% - (var(--led_leistung) * 4%));
             /* Farbverlauf für 3-phasiges Laden */
-            --led_3p_1_position: calc(30% - (var(--ladeleistung) * 2%));
-            --led_3p_2_position: calc(60% - (var(--ladeleistung) * 2%));
-            --led_3p_3_position: calc(95% - (var(--ladeleistung) * 2%));
+            --led_3p_1_position: calc(30% - (var(--led_leistung) * 2%));
+            --led_3p_2_position: calc(60% - (var(--led_leistung) * 2%));
+            --led_3p_3_position: calc(95% - (var(--led_leistung) * 2%));
         }
 
 
@@ -694,6 +697,17 @@
         }
 
         /**
+         * Länge des LED-Schweifs aus dem Rohwert der Ladeleistung. Verlangt sind kW; Werte über 100 kommen
+         * von Variablen in W und werden umgerechnet. Begrenzt auf 0 bis 22 kW, damit der Verlauf lesbar bleibt.
+         */
+        function setLedLeistung(value) {
+            let kw = parseFloat(value);
+            if (!Number.isFinite(kw)) kw = 0;
+            if (Math.abs(kw) > 100) kw /= 1000;
+            document.documentElement.style.setProperty('--led_leistung', String(Math.min(22, Math.max(0, kw))));
+        }
+
+        /**
          * Aktualisiert die LED-Animation
          */
         function updateLedAnimation() {
@@ -812,7 +826,8 @@
                         // Setzt die CSS-Variable für die Ladeleistung (für Animation und Balken)
                         console.log('Set --ladeleistung to:', value);
                         root.style.setProperty('--ladeleistung', value);
-                        
+                        setLedLeistung(value);
+
                         // Ladeleistungs-Balken aktualisieren, falls Maximalwert gesetzt ist
                         const maxPower = getComputedStyle(root).getPropertyValue('--maxladeleistungvalue');
                         if (maxPower && maxPower !== '') {
@@ -824,19 +839,9 @@
                     case 'ladeleistung':
                         var element = document.getElementById(paramKey);
                         if (element) element.textContent = value;
+                        // Nur der Anzeigetext: --ladeleistung und den Balken setzt der Rohwert (ladeleistungvalue)
                         if (value) {
                             leistungDiv.className = 'balkendiagramm';
-                            // Setzt die CSS-Variable für die Ladeleistung (für Animation und Balken)
-                            console.log('Set --ladeleistung to:', value);
-                            root.style.setProperty('--ladeleistung', value);
-                            
-                            // Ladeleistungs-Balken aktualisieren, falls Maximalwert gesetzt ist
-                            const maxPower2 = getComputedStyle(root).getPropertyValue('--maxladeleistungvalue');
-                            if (maxPower2 && maxPower2 !== '') {
-                                const percent = (parseFloat(value) / parseFloat(maxPower2)) * 100;
-                                console.log('Calculate charging power percentage:', percent + '%');
-                                root.style.setProperty('--ladeleistung_percent_round', percent + '%');
-                            }
                         }
                         break;
                     case 'socvalue':
@@ -939,47 +944,20 @@
                         updateFehlerDisplay(decodedData['fehler'], value);
                         break;
                     case 'phasenvalue':
-                    case 'phasen':
+                    case 'phasen': {
                         trphasen.classList.remove("hidden");
-                        // Phasen-Icons aktualisieren (nutzt updatePhaseIcons, falls vorhanden)
-                        if (typeof updatePhaseIcons === 'function') {
-                            updatePhaseIcons(decodedData[parameter]);
-                        } else {
-                            // Fallback: direkte DOM-Manipulation für Phasen-Icons (Legacy)
-                            if (decodedData[parameter] === 1) {
-                                phase1.classList.remove('fa-circle');
-                                phase1.classList.add('fa-circle-bolt', 'fa-light');
-                                phase2.classList.remove('fa-circle-bolt');
-                                phase2.classList.add('fa-circle', 'fa-light');
-                                phase3.classList.remove('fa-circle-bolt');
-                                phase3.classList.add('fa-circle', 'fa-light');
-                            } else if (decodedData[parameter] === 2) {
-                                phase1.classList.remove('fa-circle');
-                                phase1.classList.add('fa-circle-bolt', 'fa-light');
-                                phase2.classList.remove('fa-circle');
-                                phase2.classList.add('fa-circle-bolt', 'fa-light');
-                                phase3.classList.remove('fa-circle-bolt');
-                                phase3.classList.add('fa-circle', 'fa-light');
-                            } else if (decodedData[parameter] === 3) {
-                                phase1.classList.remove('fa-circle');
-                                phase1.classList.add('fa-circle-bolt', 'fa-light');
-                                phase2.classList.remove('fa-circle');
-                                phase2.classList.add('fa-circle-bolt', 'fa-light');
-                                phase3.classList.remove('fa-circle');
-                                phase3.classList.add('fa-circle-bolt', 'fa-light');
-                            } else {
-                                phase1.classList.remove('fa-circle-bolt');
-                                phase1.classList.add('fa-circle', 'fa-light');
-                                phase2.classList.remove('fa-circle-bolt');
-                                phase2.classList.add('fa-circle', 'fa-light');
-                                phase3.classList.remove('fa-circle-bolt');
-                                phase3.classList.add('fa-circle', 'fa-light');
-                            }
-                        }
-                        window.phasecount = decodedData[parameter];
-                        if (DEBUG) console.log('Calling updateLedAnimation() after phasecount update');
+                        // Live-Updates bringen erst den Anzeigetext ("3 Phasen"), dann den Rohwert: nur Zahlen zählen
+                        const phasen = typeof value === 'number' ? value : (typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN);
+                        if (!Number.isFinite(phasen)) break;
+                        const aktiv = Math.round(phasen);
+                        [phase1, phase2, phase3].forEach((icon, i) => {
+                            icon.classList.remove(i < aktiv ? 'fa-circle' : 'fa-circle-bolt');
+                            icon.classList.add(i < aktiv ? 'fa-circle-bolt' : 'fa-circle', 'fa-light');
+                        });
+                        window.phasecount = aktiv;
                         updateLedAnimation();
                         break;
+                    }
                     case 'socschaltervalue':
                         if (decodedData[parameter] === true) {
                             socdiv.className = 'balkendiagramm_soc';
