@@ -78,7 +78,7 @@ foreach (['SOCschalter', 'SOC', 'Verriegelung', 'Zugangskontrolle', 'Kabel', 'bg
 }
 $m->UpdateList(101);
 $liste = static fn (array $zeilen): array => [['ProfilAssoziazionen', 'values', json_encode(array_map(static fn (array $z): array =>
-    ['AssoziationName' => $z[0], 'AssoziationValue' => $z[1], 'Bildauswahl' => 'goe_aus', 'StatusColor' => $z[2] ?? -1], $zeilen))]];
+    ['AssoziationName' => $z[0], 'AssoziationValue' => $z[1], 'Bildauswahl' => 'goe_aus', 'StatusColor' => $z[2] ?? -1, 'Animation' => 'standby_animation'], $zeilen))]];
 check($m->formFields === $liste([['Bereit', 0.0, -1], ['Laden', 2.0, 0x00FF00]]), 'UpdateList fills the status mapping from the profile with its colors (-1 = none, as a number)');
 $aufzaehlung = ['PRESENTATION' => '{52D9E126-D7D2-2CBB-5E62-4CF7BA7C5D82}', 'OPTIONS' => json_encode([
     ['Caption' => 'Frei', 'Color' => -1, 'IconActive' => false, 'IconValue' => '', 'Value' => 1],

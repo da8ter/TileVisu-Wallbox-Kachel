@@ -742,7 +742,8 @@
                     ledAnimation.className = 'led_animation_warten';
                     break;
                 default:
-                    ledAnimation.className = '';
+                    // Status ohne Zeile oder ohne gewählte Animation: LED aus (weißer Kreis) statt gar keiner LED
+                    ledAnimation.className = 'led_animation_aus';
             }
         }
 

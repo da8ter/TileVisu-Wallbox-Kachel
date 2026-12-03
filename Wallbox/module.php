@@ -663,6 +663,7 @@ class TileVisuWallboxKachel extends IPSModuleStrict
         }
         $listData = array_map(static fn (array $entry): array => [
             'AssoziationName' => $entry[0], 'AssoziationValue' => $entry[1], 'Bildauswahl' => 'goe_aus', 'StatusColor' => $entry[2],
+            'Animation' => 'standby_animation',
         ], $entries);
         $this->UpdateFormField('ProfilAssoziazionen', 'values', json_encode($listData));
     }
