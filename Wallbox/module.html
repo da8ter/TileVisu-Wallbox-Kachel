@@ -318,7 +318,8 @@
             aspect-ratio: 1 / 1;
             background-color: #ff0000;
             border-radius: 50%;
-            animation: blinker 1s linear infinite;
+            /* Hart zwischen Rot und Weiß wechseln; mit opacity schien das Gerätebild durch */
+            animation: led_error_blink 1s step-end infinite;
         }
 
         .led_animation_fertig {
@@ -345,11 +346,15 @@
             border: 2px solid #ccc;
         }
 
-        @keyframes blinker {
+        @keyframes led_error_blink {
+            0% {
+                background-color: #ff0000;
+            }
             50% {
-                opacity: 0;
+                background-color: #ffffff;
             }
         }
+
 
 
         .div2 {
