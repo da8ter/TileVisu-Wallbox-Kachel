@@ -10,6 +10,7 @@ Support: https://community.symcon.de/t/html-kachelsammlung-bewohnerstatus-waerme
 3. [Software-Installation](#3-software-installation)
 4. [Einrichten der Instanzen in IP-Symcon](#4-einrichten-der-instanzen-in-ip-symcon)
 5. [Kachelkonfiguration](#5-Kachelkonfiguration)
+6. [PHP-Befehlsreferenz](#6-php-befehlsreferenz)
 
 ### 1. Funktionsumfang
 
@@ -55,8 +56,8 @@ Eigenes Bild: Wallbox aus|Auswahl eines eigenen Bildes für den Wallboxzustand "
 __Wallbox-Status__
 Name     | Beschreibung
 -------- | ------------------
-Statusvariable|Variable, die den aktuellen Status der Wallbox wiedergibt, erfordert ein Variablenprofil mit Zustandsassoziationen.
-Schriftgröße|Schriftgröße des Statustextes in EM.
+Statusvariable|Variable, die den aktuellen Status der Wallbox wiedergibt. Die Zuordnung füllt sich aus den Optionen ihrer Darstellung (Aufzählung, Wertanzeige mit Optionen) oder aus ihrem Variablenprofil.
+Schriftgröße|Schriftgröße des Statustextes in Pixel (8 bis 36).
 Zuordnung|Zuweisung von Animation, Farbe und Bild je nach Wallbox-Status.
 
 __Ladeleistung-Anzeige__
@@ -66,7 +67,7 @@ Aktuelle Ladeleistung|Variablen für aktuelle Ladeleistung in KW
 Maximale Ladeleistung|Variablen für maximale Ladeleistung in KW
 Farbe Farbverlauf 1|Farbe 1 des Balken-Farbverlaufs.
 Farbe Farbverlauf 2|Farbe 3 des Balken-Farbverlaufs.
-Schriftgröße|Schriftgröße des Statustextes in EM.
+Schriftgröße|Schriftgröße der Balkentexte (Ladeleistung, SOC) in Pixel (8 bis 36).
 
 __SOC-Anzeige__
 
@@ -105,4 +106,10 @@ Verriegelung|Eine Variable, die eine Informoation zum Ver- und Entriegelungsverh
 
 Name     | Beschreibung
 -------- | ------------------
-Schriftgröße Infos|Stellt die Schriftgröße von Energieverbrauch und Sonstiges ein.
+Schriftgröße Infos|Stellt die Schriftgröße von Energieverbrauch und Sonstiges in Pixel (8 bis 36) ein.
+
+Schriftgrößen in em aus Version 1.0 rechnet das Modul beim Update einmalig in Pixel um.
+
+### 6. PHP-Befehlsreferenz
+
+Das Modul bietet keine Befehle für eigene Skripte. `WAL_UpdateList` füllt nur die Zuordnung im Konfigurationsformular.
