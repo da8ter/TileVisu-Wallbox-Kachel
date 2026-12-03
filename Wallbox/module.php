@@ -592,16 +592,19 @@ class TileVisuWallboxKachel extends IPSModuleStrict
         return false;
     }
 
-    // Füllt die Statuszuordnung aus den Optionen der Darstellung (Aufzählung, Wertanzeige) oder aus dem Profil
+    // Füllt die Statuszuordnung aus den Optionen der Darstellung (Aufzählung, Wertanzeige) oder aus dem Profil,
+    // samt deren Farbe (-1 = keine)
     public function UpdateList(int $StatusID): void
     {
+        // Aufzählung und Profil: Color; Wertanzeige: ColorValue, nur wenn ColorActive
+        $color = static fn (array $o): int => (int) (array_key_exists('ColorActive', $o) ? ($o['ColorActive'] ? ($o['ColorValue'] ?? -1) : -1) : ($o['Color'] ?? -1));
         $entries = [];
         if (IPS_VariableExists($StatusID)) {
             $presentation = IPS_GetVariablePresentation($StatusID);
             $options = json_decode((string) ($presentation['OPTIONS'] ?? ''), true);
             if (is_array($options)) {
                 foreach ($options as $option) {
-                    $entries[] = [$option['Caption'] ?? '', $option['Value'] ?? null];
+                    $entries[] = [$option['Caption'] ?? '', $option['Value'] ?? null, $color($option)];
                 }
             }
             if ($entries === []) {
@@ -611,13 +614,13 @@ class TileVisuWallboxKachel extends IPSModuleStrict
                     ?? (isset($presentation['PRESENTATION']) ? '' : ($variable['VariableCustomProfile'] ?: $variable['VariableProfile']));
                 if (is_string($profileName) && $profileName !== '' && IPS_VariableProfileExists($profileName)) {
                     foreach (IPS_GetVariableProfile($profileName)['Associations'] as $association) {
-                        $entries[] = [$association['Name'], $association['Value']];
+                        $entries[] = [$association['Name'], $association['Value'], $color($association)];
                     }
                 }
             }
         }
         $listData = array_map(static fn (array $entry): array => [
-            'AssoziationName' => $entry[0], 'AssoziationValue' => $entry[1], 'Bildauswahl' => 'goe_aus', 'StatusColor' => -1,
+            'AssoziationName' => $entry[0], 'AssoziationValue' => $entry[1], 'Bildauswahl' => 'goe_aus', 'StatusColor' => $entry[2],
         ], $entries);
         $this->UpdateFormField('ProfilAssoziazionen', 'values', json_encode($listData));
     }

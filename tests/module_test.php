@@ -78,22 +78,22 @@ foreach (['SOCschalter', 'SOC', 'Verriegelung', 'Zugangskontrolle', 'Kabel', 'bg
 }
 $m->UpdateList(101);
 $liste = static fn (array $zeilen): array => [['ProfilAssoziazionen', 'values', json_encode(array_map(static fn (array $z): array =>
-    ['AssoziationName' => $z[0], 'AssoziationValue' => $z[1], 'Bildauswahl' => 'goe_aus', 'StatusColor' => -1], $zeilen))]];
-check($m->formFields === $liste([['Bereit', 0.0], ['Laden', 2.0]]), 'UpdateList fills the status mapping from the profile, StatusColor -1 as a number');
+    ['AssoziationName' => $z[0], 'AssoziationValue' => $z[1], 'Bildauswahl' => 'goe_aus', 'StatusColor' => $z[2] ?? -1], $zeilen))]];
+check($m->formFields === $liste([['Bereit', 0.0, -1], ['Laden', 2.0, 0x00FF00]]), 'UpdateList fills the status mapping from the profile with its colors (-1 = none, as a number)');
 $aufzaehlung = ['PRESENTATION' => '{52D9E126-D7D2-2CBB-5E62-4CF7BA7C5D82}', 'OPTIONS' => json_encode([
     ['Caption' => 'Frei', 'Color' => -1, 'IconActive' => false, 'IconValue' => '', 'Value' => 1],
-    ['Caption' => 'Lädt', 'Color' => -1, 'IconActive' => false, 'IconValue' => '', 'Value' => 2],
+    ['Caption' => 'Lädt', 'Color' => 0x0080FF, 'IconActive' => false, 'IconValue' => '', 'Value' => 2],
 ])];
 $GLOBALS['variables'][101]['presentation'] = $aufzaehlung;
 $m->formFields = [];
 $m->UpdateList(101);
-check($m->formFields === $liste([['Frei', 1], ['Lädt', 2]]), 'UpdateList takes the options of an enumeration presentation (before the profile)');
+check($m->formFields === $liste([['Frei', 1, -1], ['Lädt', 2, 0x0080FF]]), 'UpdateList takes the options and colors of an enumeration presentation (before the profile)');
 $GLOBALS['variables'][101]['presentation'] = ['PRESENTATION' => '{3319437D-7CDE-699D-750A-3C6A3841FA75}', 'OPTIONS' => json_encode([
-    ['Caption' => 'Aus', 'ColorActive' => true, 'ColorValue' => 1, 'Value' => false], ['Caption' => 'An', 'ColorActive' => true, 'ColorValue' => 2, 'Value' => true],
+    ['Caption' => 'Aus', 'ColorActive' => false, 'ColorValue' => 0xFF0000, 'Value' => false], ['Caption' => 'An', 'ColorActive' => true, 'ColorValue' => 0x00FF00, 'Value' => true],
 ])];
 $m->formFields = [];
 $m->UpdateList(101);
-check($m->formFields === $liste([['Aus', false], ['An', true]]), 'UpdateList takes the options of a value presentation');
+check($m->formFields === $liste([['Aus', false, -1], ['An', true, 0x00FF00]]), 'UpdateList takes the options of a value presentation, a color only when it is active');
 $GLOBALS['variables'][101]['presentation'] = ['PRESENTATION' => '{3319437D-7CDE-699D-750A-3C6A3841FA75}', 'OPTIONS' => '[]', 'SUFFIX' => ' %'];
 $m->formFields = [];
 $m->UpdateList(101);
