@@ -122,7 +122,7 @@ function vergleich(): array
     return $ergebnis;
 }
 
-// VM_UPDATE nur bei echter Wertänderung: Zeilen [Bezeichnung, erwartete Nachrichten, gesendete Nachrichten].
+// VM_UPDATE nur bei geänderter Nachricht (Wert oder Anzeigetext): Zeilen [Bezeichnung, erwartete Nachrichten, gesendete Nachrichten].
 // Läuft auch gegen den Altstand; dort müssen genau die Zeilen fallen, die keine Nachricht erwarten.
 function nachrichtenfilter(): array
 {
@@ -141,7 +141,12 @@ function nachrichtenfilter(): array
     };
     // $Data wie von Symcon: [neuer Wert, geändert, alter Wert, Zeitstempel]
     $update = static fn (int $id, array $data): callable => static fn () => $m->MessageSink(0, $id, VM_UPDATE, $data);
+    $zaehle('First update after ApplyChanges sends the current message once, even without a new value', 1, $update(701, [45, false, 45, 1]));
     $zaehle('Update without a new value ($Data[1] false) sends nothing', 0, $update(701, [45, false, 45, 1]));
+    $m->MessageSink(0, 702, VM_UPDATE, [7.4, false, 7.4, 1]);
+    changeValue(702, 7.4, '7.400 W');
+    $zaehle('Same value with a new display text (suffix, presentation) is sent', 1, $update(702, [7.4, false, 7.4, 1]));
+    $zaehle('... and not again while the text stays the same', 0, $update(702, [7.4, false, 7.4, 1]));
     changeValue(701, 46, '46 %');
     $zaehle('Changed value sends its message', 1, $update(701, [46, true, 45, 2]));
     changeValue(702, 11.0, '11 kW');

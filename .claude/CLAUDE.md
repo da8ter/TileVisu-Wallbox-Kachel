@@ -11,7 +11,7 @@ Betriebsdaten dieses Rechners stehen in `CLAUDE.local.md` (nicht eingecheckt). E
 - **17 Variablen-Eigenschaften** (`VARIABLE_PROPERTIES`). `RequestAction` weist jeden Ident ab: Die Kachel schaltet nichts, und Kachel-Idents erreicht jeder Visu-Browser.
 - **Bilder** über den nativen Hook `/hook/wallboximages/<ID>?k=…&v=…&t=…` (registriert in `Create()`, Token aus `ApplyChanges`). Ohne Hook oder über `ScriptOutputBufferLimit` bleiben sie als Data-URI eingebettet.
 - **Startwerte** im Skriptblock mit `JSON_HEX_TAG | JSON_HEX_AMP`; `phasecount` wird nur als Zahl eingesetzt.
-- **`MessageSink`** prüft jede Eigenschaft, die auf die gemeldete Variable zeigt (ohne `break`): Zeigen zwei Eigenschaften auf dieselbe Variable, bekommen beide ihr Update. Gesendet wird nur bei echter Änderung (`$Data[1]`, Prüfwert je Eigenschaft im Puffer `UpdateHashes`); ID 0 wird nie abonniert.
+- **`MessageSink`** prüft jede Eigenschaft, die auf die gemeldete Variable zeigt (ohne `break`): Zeigen zwei Eigenschaften auf dieselbe Variable, bekommen beide ihr Update. Gesendet wird nur, wenn sich die Nachricht (Wert **oder** Anzeigetext) ändert: Prüfwert je Eigenschaft im Puffer `UpdateHashes`, nicht `$Data[1]` (ein neues Suffix ändert den Text ohne neuen Wert); ID 0 wird nie abonniert.
 - LED- und Fehler-Animationen laufen nur bei passendem Status. Dauer-Animationen im Leerlauf kosten die ganze Visu (siehe Verweis unten).
 
 ## Prüfen

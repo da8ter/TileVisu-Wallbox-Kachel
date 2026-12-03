@@ -266,7 +266,7 @@ $options['ScriptOutputBufferLimit'] = 'kaputt';
 check(str_starts_with(parts($g)['state']['image1'], '/hook/'), 'An unusable limit falls back to the factory 1 MiB');
 unset($options['ScriptOutputBufferLimit']);
 
-echo '--- Nur bei echter Wertänderung' . PHP_EOL;
+echo '--- Nur bei geänderter Nachricht (Wert oder Anzeigetext)' . PHP_EOL;
 $zeilen = nachrichtenfilter();
 foreach ($zeilen as [$label, $erwartet, $ist]) {
     check($ist === $erwartet, $label . ' (' . $ist . ' messages)');

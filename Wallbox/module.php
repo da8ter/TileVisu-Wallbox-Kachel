@@ -152,11 +152,8 @@ class TileVisuWallboxKachel extends IPSModuleStrict
         if ($Message !== VM_UPDATE) {
             return;
         }
-        // Symcon meldet jede Aktualisierung einer Variable, auch ohne neuen Wert: dann bleibt die Kachel, wie sie ist
-        if (!self::ValueChanged($Data)) {
-            return;
-        }
-
+        // Auch ohne neuen Wert: der Anzeigetext kann sich geändert haben (Suffix, Darstellung). Doppelte Nachrichten
+        // hält SendUpdateIfChanged zurück.
         foreach (self::VARIABLE_PROPERTIES as $property) {
             if ($SenderID === $this->ReadPropertyInteger($property)) {
                 // null: der Wert lässt sich nicht als JSON kodieren (NAN, INF) - dann kein Update statt eines TypeError.
@@ -175,11 +172,6 @@ class TileVisuWallboxKachel extends IPSModuleStrict
 
     // Symcon meldet mit VM_UPDATE jede Aktualisierung; $Data[1] sagt, ob sich der Wert geändert hat.
     // Fehlt die Angabe (anderes Format), gilt sie als Änderung: lieber senden als eine verschlucken.
-    private static function ValueChanged(array $Data): bool
-    {
-        return !isset($Data[1]) || (bool) $Data[1];
-    }
-
     // Schickt die Nachrichten eines Schlüssels nur, wenn sie sich von den zuletzt dazu gesendeten unterscheiden.
     // Die Prüfwerte (md5) stehen im Puffer UpdateHashes; ApplyChanges und der Erstaufbau leeren ihn.
     private function SendUpdateIfChanged(string $key, string ...$messages): void
