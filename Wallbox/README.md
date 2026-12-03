@@ -1,5 +1,5 @@
 # Wallbox Kachel
-![Wallbox-Kachel](https://github.com/da8ter/images/blob/main/wallbox.png)
+![Wallbox-Kachel](https://raw.githubusercontent.com/da8ter/images/main/wallbox.png)
 
 Support: https://community.symcon.de/t/html-kachelsammlung-bewohnerstatus-waermepumpe-etc/
 
