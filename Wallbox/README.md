@@ -56,7 +56,7 @@ Eigenes Bild: Wallbox aus|Auswahl eines eigenen Bildes für den Wallboxzustand "
 __Wallbox-Status__
 Name     | Beschreibung
 -------- | ------------------
-Statusvariable|Variable, die den aktuellen Status der Wallbox wiedergibt. Die Zuordnung füllt sich aus den Optionen ihrer Darstellung (Aufzählung, Wertanzeige mit Optionen) oder aus ihrem Variablenprofil.
+Statusvariable|Variable, die den aktuellen Status der Wallbox wiedergibt. Die Zuordnung füllt sich beim Auswählen der Variable aus den Optionen ihrer Darstellung (Aufzählung, Wertanzeige mit Optionen) oder aus ihrem Variablenprofil, samt der dort eingestellten Farben.
 Schriftgröße|Schriftgröße des Statustextes in Pixel (8 bis 36).
 Zuordnung|Zuweisung von Animation, Farbe und Bild je nach Wallbox-Status.
 
@@ -91,8 +91,8 @@ Name     | Beschreibung
 -------- | ------------------
 Geladen gesamt:|Eine Variable, die die gesamte geladene Energie in kWh angibt.
 Geladen aktueller Ladevorgang:|Eine Variable, die die während des aktuellen Ladevorgangs geladene Energie in kWh angibt.
-Kosten gesamt:|Eine Variable, die die gesamten Stromkosten darstellt. (Float oder Integer mit Variablenprofil "Euro")
-Kosten aktueller Ladevorgang:|Eine Variable, die die Stromkosten des aktuellen Ladevorgangs darstellt.(Float oder Integer mit Variablenprofil "Euro")
+Kosten gesamt:|Eine Variable, die die gesamten Stromkosten darstellt. (Float oder Integer; angezeigt wird der Wert so, wie ihn Darstellung oder Profil formatieren, z. B. „3,90 €“)
+Kosten aktueller Ladevorgang:|Eine Variable, die die Stromkosten des aktuellen Ladevorgangs darstellt. (Float oder Integer, Anzeige wie bei „Kosten gesamt“)
 
 __Sonstiges__
 
@@ -100,9 +100,9 @@ Name     | Beschreibung
 -------- | ------------------
 Fehler|Eine Variable, die einen möglichen Fehler als String liefert.
 Phasen|Eine Variable, die die Anzahl der aktuell genutzen Phasen liefert. (Integer oder Float mit den Zahlen 1-3)
-Kabel|Eine Variable, die eine Information zum verwendeten Kabel liefert. (Integer mit Profil-Assoziationen).
-Zugangskontrolle|Eine Variable, die eine Information zur Zugangskontrolle liefert. (Integer mit Profil-Assoziationen) 
-Verriegelung|Eine Variable, die eine Informoation zum Ver- und Entriegelungsverhalten der Wallbox liefert. (Integer mit Profil-Assoziationen)
+Kabel|Eine Variable, die eine Information zum verwendeten Kabel liefert. (Integer mit Darstellung „Aufzählung“ oder Profil-Assoziationen; angezeigt wird der Text des Werts)
+Zugangskontrolle|Eine Variable, die eine Information zur Zugangskontrolle liefert. (Integer mit Darstellung „Aufzählung“ oder Profil-Assoziationen)
+Verriegelung|Eine Variable, die eine Information zum Ver- und Entriegelungsverhalten der Wallbox liefert. (Integer mit Darstellung „Aufzählung“ oder Profil-Assoziationen)
 
 Name     | Beschreibung
 -------- | ------------------
