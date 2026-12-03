@@ -515,6 +515,9 @@ class TileVisuWallboxKachel extends IPSModuleStrict
             $option = @IPS_GetOption('ScriptOutputBufferLimit');
             if (is_numeric($option) && (int) $option > 0) {
                 $limit = (int) $option;
+            } else {
+                // Unterdrückt, aber nicht verschluckt: im Debug sichtbar, es gilt die Werksgrenze
+                $this->SendDebug('Image', 'ScriptOutputBufferLimit unusable (' . var_export($option, true) . '), assuming 1 MiB', 0);
             }
         } catch (Throwable $e) {
             $this->SendDebug('Image', 'ScriptOutputBufferLimit: ' . $e->getMessage(), 0);
