@@ -237,7 +237,9 @@ class TileVisuWallboxKachel extends IPSModuleStrict
             // Zeilen aus UpdateList haben bis zur ersten Auswahl keine Animation: null wie bisher, aber ohne Warnung
             $statusMappingAnimation[$item['AssoziationValue']] = $item['Animation'] ?? null;
                       
-            $statusMappingColor[$item['AssoziationValue']] = $item['StatusColor'] === -1 ? "" : sprintf('%06X', $item['StatusColor']);
+            // Zeilen aus UpdateList bis 1.1.0 tragen -1 als Text
+            $color = (int) ($item['StatusColor'] ?? -1);
+            $statusMappingColor[$item['AssoziationValue']] = $color === -1 ? "" : sprintf('#%06X', $color);
 
 
         }

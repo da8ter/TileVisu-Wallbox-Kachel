@@ -82,6 +82,18 @@ check($m->formFields === [['ProfilAssoziazionen', 'values', json_encode([
     ['AssoziationName' => 'Laden', 'AssoziationValue' => 2.0, 'Bildauswahl' => 'goe_aus', 'StatusColor' => '-1'],
 ])]], 'UpdateList fills the status mapping from the profile as before');
 
+echo '--- Statusfarben' . PHP_EOL;
+world();
+$m = tile();
+alleVariablen($m);
+$m->properties['ProfilAssoziazionen'] = json_encode([
+    ['AssoziationName' => 'Bereit', 'AssoziationValue' => 0, 'Bildauswahl' => 'goe_aus', 'StatusColor' => '-1'],
+    ['AssoziationName' => 'Laden', 'AssoziationValue' => 2, 'Bildauswahl' => 'goe_an', 'StatusColor' => 0xFF0000, 'Animation' => 'laden_animation'],
+    ['AssoziationName' => 'Fertig', 'AssoziationValue' => 4, 'Bildauswahl' => 'goe_an', 'StatusColor' => -1, 'Animation' => null],
+]);
+$m->ApplyChanges();
+check(parts($m)['statusColor'] === [0 => '', 2 => '#FF0000', 4 => ''], 'Status colors are CSS colors with #; -1 as text (rows from UpdateList up to 1.1.0) or number means no color');
+
 echo '--- Werte, die sich nicht als JSON kodieren lassen' . PHP_EOL;
 world();
 $m = tile();
@@ -302,6 +314,10 @@ if ($alt === null) {
         $vorher = imAltstand($alt, 'vergleich');
         $nachher = vergleich();
         check($nachher['_eigenschaften'] === $vorher['_eigenschaften'], 'Same 34 properties with the same types and defaults');
+        // Gewollte Abweichung: Statusfarben mit #, die ungültige Farbe aus "-1" als Text gibt es nicht mehr
+        $gewollt = static fn (string $tail): string => (string) preg_replace_callback('~var statusColor = (\{.*?\}|\[\]);~',
+            static fn (array $x): string => 'var statusColor = ' . json_encode(array_map(static fn (string $c): string => $c === 'FFFFFFFFFFFFFFFF' ? '' : ltrim($c, '#'), json_decode($x[1], true))) . ';',
+            $tail);
         unset($nachher['_eigenschaften'], $vorher['_eigenschaften']);
         check(array_keys($nachher) === array_keys($vorher) && count($nachher) === count(konfigurationen()), 'Both versions ran every configuration');
         // Warnungen des Altstands: undefinierte Variable bei Medien ohne Bild, fehlende Animation aus UpdateList
@@ -317,10 +333,13 @@ if ($alt === null) {
             static fn (array $x): string => '<script>handleMessage(' . json_encode(json_decode($x[1]), JSON_HEX_TAG | JSON_HEX_AMP) . ')</script>', $tail);
         $betroffen = array_keys(array_filter($vorher, static fn (array $k): bool => $maskiert($k['tail']) !== $k['tail']));
         check($betroffen === ['Sonderzeichen'], 'The masking changes only the configuration whose values contain <, > or &');
+        check(str_contains($vorher['Zuordnung aus UpdateList']['tail'], 'var statusColor = {"2":"FFFFFFFFFFFFFFFF"};'),
+            ALTSTAND . ' turned the text "-1" from UpdateList into the invalid color FFFFFFFFFFFFFFFF');
         foreach ($nachher as $name => $konfiguration) {
             check($konfiguration['warnungen'] === [], $name . ': no warning');
             check($konfiguration['updates'] === $vorher[$name]['updates'], $name . ': messages byte for byte as before');
-            check($konfiguration['tail'] === $maskiert($korrigiert($vorher[$name]['tail'])), $name . ': tile document byte for byte as before');
+            check($gewollt($konfiguration['tail']) === $gewollt($maskiert($korrigiert($vorher[$name]['tail']))),
+                $name . ': tile document byte for byte as before (apart from the # of the status colors)');
         }
         $html = static fn (string $dir): int => strlen((string) file_get_contents($dir . '/Wallbox/module.html'));
         echo 'Kacheldokument ' . ALTSTAND . ' / ohne Hook / mit Hook: ' . ($html($alt) + strlen($vorher['alle Variablen']['tail'])) . ' / '
