@@ -1062,6 +1062,11 @@
                 }
 
             }
+
+            // Ohne Statusvariable kommt nie ein Status: dann das Bild „an“ statt eines leeren Bildes
+            if (imageElem && window.assets && !imageElem.getAttribute('src')) {
+                imageElem.src = window.assets.img_goe_an;
+            }
         }
 
 
