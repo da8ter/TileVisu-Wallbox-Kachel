@@ -229,6 +229,19 @@ $adresse = static fn (string $key): string => '~\A/hook/wallboximages/23456\?k='
 $t = parts($h);
 $groesse = ['mit Hook' => strlen($t['html']), 'Voll-Update mit Hook' => strlen(end($h->updates))];
 check(preg_match($adresse('goe_aus'), $t['assets']['aus']) === 1 && preg_match($adresse('goe_an'), $t['assets']['an']) === 1, 'Go-e images are hook addresses');
+// Übernehmen bei offener Kachel: was sonst nur der Skriptblock trägt, kommt mit der Nachricht aus ApplyChanges
+$konfig = latest($h)['config'] ?? null;
+check(array_key_first(latest($h)) === 'config' && $konfig['assets'] === ['img_goe_aus' => $t['assets']['aus'], 'img_goe_an' => $t['assets']['an']]
+    && $konfig['statusImages'] === $t['statusImages'] && $konfig['statusColor'] === $t['statusColor'] && $konfig['statusAnimation'] === $t['statusAnimation'],
+    'ApplyChanges message starts with the tile config: mapping and device images as in the tile document');
+check($konfig['unassigned'] === [] && $konfig['noBackground'] === false && $konfig['statusRanges'] === [], 'All fields assigned, default background on, no intervals');
+$vorherEigenschaften = $h->properties;
+$h->properties = array_replace($h->properties, ['Kabel' => 0, 'Reichweite' => 99999, 'BG_Off' => false]);
+$h->ApplyChanges();
+check(latest($h)['config']['unassigned'] === ['Kabel', 'Reichweite'] && latest($h)['config']['noBackground'] === true && !isset(latest($h)['image1']),
+    'Removed fields and a removed background are announced so the open tile hides them');
+$h->properties = $vorherEigenschaften;
+$h->ApplyChanges();
 check(preg_match($adresse('bg_default'), $t['state']['image1']) === 1 && latest($h)['image1'] === $t['state']['image1'],
     'Default background is the same hook address in the tile and in the ApplyChanges message');
 check(!str_contains($t['html'], 'base64,') && !str_contains(implode('', $h->updates), 'base64,'), 'Neither the tile document nor the messages carry Base64');
@@ -386,7 +399,8 @@ if ($alt === null) {
             if (!is_array($daten) || !isset($daten['statusschriftgroesse'])) {
                 return $json;
             }
-            unset($daten['statusschriftgroesse'], $daten['programmschriftgroesse'], $daten['infoschriftgroesse'], $daten['balkenschriftgroesse']);
+            // config: neue Einstellungen aus ApplyChanges (eigene Tests unter „Übernehmen bei offener Kachel“)
+            unset($daten['statusschriftgroesse'], $daten['programmschriftgroesse'], $daten['infoschriftgroesse'], $daten['balkenschriftgroesse'], $daten['config']);
             return (string) json_encode($daten, JSON_INVALID_UTF8_SUBSTITUTE);
         };
         $gewollt = static fn (string $tail): string => (string) preg_replace_callback(

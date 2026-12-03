@@ -752,6 +752,55 @@
             }
         }
 
+        // Elemente je Formularfeld, die verschwinden, wenn dem Feld keine Variable mehr zugeordnet ist
+        const unassignedTargets = {
+            'Ladeleistung': ['leistungdiv'], 'SOC': ['socdiv'], 'SOCschalter': ['socdiv'],
+            'ZielSOC': ['zielsoc_container'], 'ZielSOCschalter': ['zielsoc_container'],
+            'Verbrauchgesamt': ['verbrauchgesamt', 'verbrauchgesamthead'], 'VerbrauchTag': ['verbrauchtag', 'verbrauchtaghead'],
+            'KostenTag': ['kostentag', 'kostentaghead'], 'KostenGesamt': ['kostengesamt', 'kostengesamthead'],
+            'Fehler': ['trfehler'], 'Phasen': ['trphasen'], 'Kabel': ['trkabel'], 'Zugangskontrolle': ['trzugang'],
+            'Verriegelung': ['trverriegelung'], 'Reichweite': ['trreichweite']
+        };
+
+        /**
+         * Übernimmt die Einstellungen aus „Übernehmen“ (ApplyChanges), die sonst nur beim Laden der Kachel
+         * im Skriptblock stehen. Kommt in der Nachricht vor den Werten; ein mitgeschickter Status wendet danach
+         * die neue Zuordnung an.
+         */
+        function applyConfig(config, imageElem) {
+            if (!config || typeof config !== 'object') return;
+            window.statusImages = config.statusImages || {};
+            window.statusColor = config.statusColor || {};
+            window.statusAnimation = config.statusAnimation || {};
+            window.statusRanges = Array.isArray(config.statusRanges) ? config.statusRanges : [];
+            if (config.assets && window.assets) {
+                window.assets.img_goe_aus = config.assets.img_goe_aus;
+                window.assets.img_goe_an = config.assets.img_goe_an;
+            }
+            const unassigned = Array.isArray(config.unassigned) ? config.unassigned : [];
+            unassigned.forEach(property => (unassignedTargets[property] || []).forEach(id => {
+                const element = document.getElementById(id);
+                if (element) element.classList.add('hidden');
+            }));
+            if (unassigned.includes('Verbrauchgesamt') && unassigned.includes('VerbrauchTag')) {
+                document.getElementById('verbrauch').classList.add('hidden');
+            }
+            if (unassigned.includes('KostenTag') && unassigned.includes('KostenGesamt')) {
+                document.getElementById('trkosten').classList.add('hidden');
+            }
+            if (unassigned.includes('Status')) {
+                // Ohne Statusvariable: kein Statustext, Bild „an“, LED aus
+                document.getElementById('status').textContent = '';
+                document.documentElement.style.removeProperty('--statuscolor');
+                if (imageElem && window.assets) imageElem.src = window.assets.img_goe_an;
+                window.currentAnimation = '';
+                updateLedAnimation();
+            }
+            if (config.noBackground) {
+                document.body.style.setProperty('--background-image', 'none');
+            }
+        }
+
         /**
          * Verarbeitet die empfangenen Daten und aktualisiert die Benutzeroberfläche
          * @param {string} data - Empfangene Daten als JSON-String
@@ -794,6 +843,9 @@
                 // Hauptlogik
                 switch (paramKey) {
 
+                    case 'config':
+                        applyConfig(value, imageElem);
+                        break;
                     case 'status':
                         var element = document.getElementById(paramKey);
                         if (element) element.textContent = value;
@@ -1018,13 +1070,17 @@
                         break;
                     case 'bildbreite':
                         root.style.setProperty('--bildbreite', decodedData[parameter] + '%');
-                        if (decodedData[parameter] !== 0) {
-                            div1.className = 'div1';
-                        }
-                        else {
-                            div1.className = 'hidden';
-                            div2.style.padding = '0px 5px 5px 0px';
-                            div2.style.margin = '0px 0px 0px 0px';
+                        {
+                            // .div2 hat keine ID: der globale Name div2 gab es nie (ReferenceError bei Bildbreite 0)
+                            const div2 = document.querySelector('.div2');
+                            if (decodedData[parameter] !== 0) {
+                                div1.className = 'div1';
+                                if (div2) { div2.style.padding = ''; div2.style.margin = ''; }
+                            }
+                            else {
+                                div1.className = 'hidden';
+                                if (div2) { div2.style.padding = '0px 5px 5px 0px'; div2.style.margin = '0px 0px 0px 0px'; }
+                            }
                         }
                         break;
                     case 'image1':

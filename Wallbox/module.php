@@ -160,7 +160,7 @@ class TileVisuWallboxKachel extends IPSModuleStrict
         // Schicke eine komplette Update-Nachricht an die Darstellung, da sich ja Parameter geändert haben können.
         // Die Prüfwerte der zuletzt gesendeten Nachrichten gelten danach nicht mehr.
         $this->SetBuffer('UpdateHashes', '');
-        $this->UpdateVisualizationValue($this->GetFullUpdateMessage());
+        $this->UpdateVisualizationValue($this->GetFullUpdateMessage(true));
     }
 
     /**
@@ -256,21 +256,7 @@ class TileVisuWallboxKachel extends IPSModuleStrict
         $assets .= '</script>';
 
 
-        // Formulardaten lesen und Statusmapping Array für Bild und Farbe erstellen
-        $assoziationsArray = json_decode($this->ReadPropertyString('ProfilAssoziazionen'), true);
-        $statusMappingImage = [];
-        $statusMappingColor = [];
-        $statusMappingAnimation = [];
-        foreach ($assoziationsArray as $item) {
-            $key = self::StatusKey($item['AssoziationValue']);
-            $statusMappingImage[$key] = $item['Bildauswahl'];
-            // Zeilen aus UpdateList haben bis zur ersten Auswahl keine Animation: null wie bisher, aber ohne Warnung
-            $statusMappingAnimation[$key] = $item['Animation'] ?? null;
-
-            // Zeilen aus UpdateList bis 1.1.0 tragen -1 als Text
-            $color = (int) ($item['StatusColor'] ?? -1);
-            $statusMappingColor[$key] = $color === -1 ? "" : sprintf('#%06X', $color);
-        }
+        [$statusMappingImage, $statusMappingColor, $statusMappingAnimation, $ranges] = $this->StatusMapping();
 
         $statusImagesJson = json_encode($statusMappingImage);
         $statusColorJson = json_encode($statusMappingColor);
@@ -284,14 +270,6 @@ class TileVisuWallboxKachel extends IPSModuleStrict
         $phasecount = IPS_VariableExists($phasen) ? GetValue($phasen) : null;
         $images .= 'var phasecount = ' . (is_numeric($phasecount) ? (string) (int) $phasecount : 'null') . ';';
         $images .= 'var wallboxstatus = ' . (IPS_VariableExists($this->ReadPropertyInteger('Status')) ? (int)GetValue($this->ReadPropertyInteger('Status')) : 'null') . ';';
-        // Wertanzeige mit Intervallen: die Zeilen tragen die Untergrenze, die Kachel ordnet jeden Wert seinem Bereich zu
-        $ranges = [];
-        foreach ($this->StatusIntervals($this->ReadPropertyInteger('Status')) as $interval) {
-            $key = self::StatusKey($interval['IntervalMinValue']);
-            if (array_key_exists($key, $statusMappingImage) && is_numeric($interval['IntervalMaxValue'] ?? null)) {
-                $ranges[] = [$interval['IntervalMinValue'], $interval['IntervalMaxValue'], $key];
-            }
-        }
         if ($ranges !== []) {
             $images .= 'var statusRanges = ' . json_encode($ranges, JSON_HEX_TAG | JSON_HEX_AMP) . ';';
         }
@@ -308,10 +286,55 @@ class TileVisuWallboxKachel extends IPSModuleStrict
         return $module . $images . $assets . $initialHandling;
     }
 
-    // Generiere eine Nachricht, die alle Elemente in der HTML-Darstellung aktualisiert
-    private function GetFullUpdateMessage(): string
+    // Statuszuordnung für die Kachel: Bild, Farbe und Animation je Zeilenschlüssel, dazu die Intervallbereiche
+    // [Untergrenze, Obergrenze, Schlüssel] einer Wertanzeige
+    private function StatusMapping(): array
     {
-        $result = [];
+        $statusMappingImage = [];
+        $statusMappingColor = [];
+        $statusMappingAnimation = [];
+        foreach (json_decode($this->ReadPropertyString('ProfilAssoziazionen'), true) ?: [] as $item) {
+            $key = self::StatusKey($item['AssoziationValue']);
+            $statusMappingImage[$key] = $item['Bildauswahl'];
+            // Zeilen aus UpdateList haben bis zur ersten Auswahl keine Animation: null wie bisher, aber ohne Warnung
+            $statusMappingAnimation[$key] = $item['Animation'] ?? null;
+            // Zeilen aus UpdateList bis 1.1.0 tragen -1 als Text
+            $color = (int) ($item['StatusColor'] ?? -1);
+            $statusMappingColor[$key] = $color === -1 ? "" : sprintf('#%06X', $color);
+        }
+        // Wertanzeige mit Intervallen: die Zeilen tragen die Untergrenze, die Kachel ordnet jeden Wert seinem Bereich zu
+        $ranges = [];
+        foreach ($this->StatusIntervals($this->ReadPropertyInteger('Status')) as $interval) {
+            $key = self::StatusKey($interval['IntervalMinValue']);
+            if (array_key_exists($key, $statusMappingImage) && is_numeric($interval['IntervalMaxValue'] ?? null)) {
+                $ranges[] = [$interval['IntervalMinValue'], $interval['IntervalMaxValue'], $key];
+            }
+        }
+        return [$statusMappingImage, $statusMappingColor, $statusMappingAnimation, $ranges];
+    }
+
+    // Was sonst nur der Skriptblock beim Laden der Kachel trägt, für „Übernehmen“ bei offener Kachel:
+    // Zuordnung, Bereiche, Gerätebilder (nur Hook-Adressen; Data-URIs wären je Nachricht rund 100 kB),
+    // nicht zugeordnete Felder und ob ein Hintergrundbild fehlt
+    private function TileConfig(): array
+    {
+        [$images, $colors, $animations, $ranges] = $this->StatusMapping();
+        $config = ['statusImages' => $images, 'statusColor' => $colors, 'statusAnimation' => $animations, 'statusRanges' => $ranges];
+        [$off, $on] = $this->WallboxImageSources();
+        if (!str_starts_with($off, 'data:') && !str_starts_with($on, 'data:')) {
+            $config['assets'] = ['img_goe_aus' => $off, 'img_goe_an' => $on];
+        }
+        $config['unassigned'] = array_values(array_filter(self::VARIABLE_PROPERTIES,
+            fn (string $property): bool => !IPS_VariableExists($this->ReadPropertyInteger($property))));
+        $config['noBackground'] = $this->BackgroundSource() === '';
+        return $config;
+    }
+
+    // Generiere eine Nachricht, die alle Elemente in der HTML-Darstellung aktualisiert;
+    // mit $WithConfig vorneweg auch die Einstellungen aus TileConfig (Nachricht aus ApplyChanges)
+    private function GetFullUpdateMessage(bool $WithConfig = false): string
+    {
+        $result = $WithConfig ? ['config' => $this->TileConfig()] : [];
 
         // Abbildung: Eigenschaft -> Schlüsselname in der Darstellung (formatierter Wert)
         $formattedKeys = [
