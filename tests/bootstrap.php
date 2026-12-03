@@ -91,6 +91,7 @@ class IPSModuleStrict extends ModuleDouble
     public function RequestAction(string $Ident, mixed $Value): void {}
     public function GetVisualizationTile(): string { return ''; }
     protected function ProcessHookData(): void {}
+    public function Migrate(string $JSONData): string { return ''; }
 }
 
 // Nur für die Gegenprobe gegen den Stand 24f3ce5, der noch auf IPSModule mit untypisierten Signaturen aufsetzt.

@@ -31,6 +31,12 @@ class TileVisuWallboxKachel extends IPSModuleStrict
     // Eigenes Hintergrundbild: wie bisher zusätzlich webp, die Endung klein geschrieben verglichen
     private const BACKGROUND_IMAGE_TYPES = self::CUSTOM_IMAGE_TYPES + ['webp' => 'image/webp'];
     private const IMAGE_HOOK = 'wallboximages/';
+    // px, die 1 em in der Kachel bis 1.0.x ergab (Visu-Schrift 14 px, im Chrome gemessen), und der Schlüssel in der Kachel
+    private const FONT_EM_PX = [
+        'StatusSchriftgroesse' => [12.6, 'statusschriftgroesse'],
+        'InfoSchriftgroesse'   => [11.34, 'infoschriftgroesse'],
+        'BalkenSchriftgroesse' => [11.34, 'balkenschriftgroesse'],
+    ];
 
     public function Create(): void
     {
@@ -56,10 +62,11 @@ class TileVisuWallboxKachel extends IPSModuleStrict
         $this->RegisterPropertyInteger("Zugangskontrolle", 0);
         $this->RegisterPropertyInteger("Verriegelung", 0);
         $this->RegisterPropertyInteger("Reichweite", 0);
-        $this->RegisterPropertyFloat("StatusSchriftgroesse", 1);
+        // Schriftgrößen in px (bis 1.0.x em, siehe Migrate); ProgrammSchriftgroesse hat kein Feld und keine Wirkung mehr
+        $this->RegisterPropertyFloat("StatusSchriftgroesse", 15);
         $this->RegisterPropertyFloat("ProgrammSchriftgroesse", 1);
-        $this->RegisterPropertyFloat("InfoSchriftgroesse", 1);
-        $this->RegisterPropertyFloat("BalkenSchriftgroesse", 1);
+        $this->RegisterPropertyFloat("InfoSchriftgroesse", 13);
+        $this->RegisterPropertyFloat("BalkenSchriftgroesse", 12);
         $this->RegisterPropertyInteger("BalkenVerlaufFarbe1", 2674091);
         $this->RegisterPropertyInteger("BalkenVerlaufFarbe2", 2132596);
         $this->RegisterPropertyInteger("BalkenVerlaufSOCFarbe1", 7257660);
@@ -82,6 +89,28 @@ class TileVisuWallboxKachel extends IPSModuleStrict
         // versionierter Adresse, das Dokument bleibt klein. Ohne Hook bleibt es bei den Data-URIs.
         $this->RegisterAttributeString('ImageHookToken', '');
         $this->SetBuffer('ImageHook', $this->RegisterHook(self::IMAGE_HOOK . $this->InstanceID) ? '1' : '');
+    }
+
+    // Bis 1.0.x waren die Schriftgrößen em (0,5 bis 10), seitdem px (8 bis 36): ältere Werte in px umrechnen
+    public function Migrate(string $JSONData): string
+    {
+        parent::Migrate($JSONData);
+        $data = json_decode($JSONData, true);
+        $changed = false;
+        foreach (array_keys(self::FONT_EM_PX) as $property) {
+            $value = $data['configuration'][$property] ?? null;
+            if (is_numeric($value) && self::FontPx($property, (float) $value) !== (float) $value) {
+                $data['configuration'][$property] = self::FontPx($property, (float) $value);
+                $changed = true;
+            }
+        }
+        return $changed ? json_encode($data) : '';
+    }
+
+    // Unter 8 ist eine em-Angabe (kleinster px-Wert im Formular ist 8): umgerechnet und auf 8 bis 36 begrenzt
+    private static function FontPx(string $property, float $value): float
+    {
+        return $value >= 8 ? $value : min(36.0, max(8.0, round($value * self::FONT_EM_PX[$property][0], 1)));
     }
 
     public function ApplyChanges(): void
@@ -320,12 +349,13 @@ class TileVisuWallboxKachel extends IPSModuleStrict
             }
         }
 
+        // Schriftgrößen in px, auch wenn Migrate eine em-Angabe noch nicht umgerechnet hat
+        foreach (self::FONT_EM_PX as $prop => [, $key]) {
+            $result[$key] = self::FontPx($prop, $this->ReadPropertyFloat($prop));
+        }
+
         // Float-/Style Eigenschaften
         $floatProps = [
-            'StatusSchriftgroesse'    => 'statusschriftgroesse',
-            'ProgrammSchriftgroesse'  => 'programmschriftgroesse',
-            'InfoSchriftgroesse'      => 'infoschriftgroesse',
-            'BalkenSchriftgroesse'    => 'balkenschriftgroesse',
             'BildBreite'              => 'BildBreite',
             'Bildtransparenz'         => 'bildtransparenz'
         ];

@@ -82,7 +82,7 @@ check($m->formFields === [['ProfilAssoziazionen', 'values', json_encode([
     ['AssoziationName' => 'Laden', 'AssoziationValue' => 2.0, 'Bildauswahl' => 'goe_aus', 'StatusColor' => '-1'],
 ])]], 'UpdateList fills the status mapping from the profile as before');
 
-echo '--- Statusfarben' . PHP_EOL;
+echo '--- Statusfarben und Schriftgrößen' . PHP_EOL;
 world();
 $m = tile();
 alleVariablen($m);
@@ -93,6 +93,19 @@ $m->properties['ProfilAssoziazionen'] = json_encode([
 ]);
 $m->ApplyChanges();
 check(parts($m)['statusColor'] === [0 => '', 2 => '#FF0000', 4 => ''], 'Status colors are CSS colors with #; -1 as text (rows from UpdateList up to 1.1.0) or number means no color');
+check(array_intersect_key(latest($m), array_flip(['statusschriftgroesse', 'infoschriftgroesse', 'balkenschriftgroesse', 'programmschriftgroesse']))
+    === ['statusschriftgroesse' => 15, 'infoschriftgroesse' => 13, 'balkenschriftgroesse' => 12], 'New tile sends 15/13/12 px and no longer the unused program font size');
+$m->properties = array_replace($m->properties, ['StatusSchriftgroesse' => 1.0, 'InfoSchriftgroesse' => 1.5, 'BalkenSchriftgroesse' => 0.2]);
+$m->ApplyChanges();
+check(array_intersect_key(latest($m), array_flip(['statusschriftgroesse', 'infoschriftgroesse', 'balkenschriftgroesse']))
+    === ['statusschriftgroesse' => 12.6, 'infoschriftgroesse' => 17, 'balkenschriftgroesse' => 8], 'Unmigrated em values go out as px (1 em = 12.6 / 11.34 px, at least 8)');
+$alt = json_encode(['attributes' => ['ImageHookToken' => 'abc'], 'configuration' => [
+    'StatusSchriftgroesse' => 1, 'InfoSchriftgroesse' => 0.8, 'BalkenSchriftgroesse' => 12, 'ProgrammSchriftgroesse' => 1, 'SOC' => 4711]]);
+check(json_decode($m->Migrate($alt), true) === ['attributes' => ['ImageHookToken' => 'abc'], 'configuration' => [
+    'StatusSchriftgroesse' => 12.6, 'InfoSchriftgroesse' => 9.1, 'BalkenSchriftgroesse' => 12, 'ProgrammSchriftgroesse' => 1, 'SOC' => 4711]],
+    'Migrate converts em font sizes to px and leaves px values, the program size and everything else alone');
+check($m->Migrate(json_encode(['attributes' => [], 'configuration' => ['StatusSchriftgroesse' => 15, 'InfoSchriftgroesse' => 8]])) === ''
+    && $m->Migrate(json_encode(['attributes' => [], 'configuration' => []])) === '', 'Migrate reports no change for px values and missing properties');
 
 echo '--- Werte, die sich nicht als JSON kodieren lassen' . PHP_EOL;
 world();
@@ -313,10 +326,24 @@ if ($alt === null) {
         // Payload wie bisher: dieselben Konfigurationen, Byte für Byte
         $vorher = imAltstand($alt, 'vergleich');
         $nachher = vergleich();
-        check($nachher['_eigenschaften'] === $vorher['_eigenschaften'], 'Same 34 properties with the same types and defaults');
-        // Gewollte Abweichung: Statusfarben mit #, die ungültige Farbe aus "-1" als Text gibt es nicht mehr
-        $gewollt = static fn (string $tail): string => (string) preg_replace_callback('~var statusColor = (\{.*?\}|\[\]);~',
-            static fn (array $x): string => 'var statusColor = ' . json_encode(array_map(static fn (string $c): string => $c === 'FFFFFFFFFFFFFFFF' ? '' : ltrim($c, '#'), json_decode($x[1], true))) . ';',
+        // Gewollte Abweichung: Schriftgrößen in px (Vorgaben 15/13/12 statt 1 em), ohne programmschriftgroesse, Statusfarbe mit #
+        $schriften = ['StatusSchriftgroesse' => 15.0, 'InfoSchriftgroesse' => 13.0, 'BalkenSchriftgroesse' => 12.0];
+        check(array_intersect_key($nachher['_eigenschaften'][0], $schriften) === $schriften, 'New font size defaults are px values (15/13/12)');
+        $nachher['_eigenschaften'][0] = array_replace($nachher['_eigenschaften'][0], array_fill_keys(array_keys($schriften), 1.0));
+        check($nachher['_eigenschaften'] === $vorher['_eigenschaften'], 'Otherwise the same 34 properties with the same types and defaults');
+        $ohneSchrift = static function (string $json): string {
+            $daten = json_decode($json, true);
+            if (!is_array($daten) || !isset($daten['statusschriftgroesse'])) {
+                return $json;
+            }
+            unset($daten['statusschriftgroesse'], $daten['programmschriftgroesse'], $daten['infoschriftgroesse'], $daten['balkenschriftgroesse']);
+            return (string) json_encode($daten, JSON_INVALID_UTF8_SUBSTITUTE);
+        };
+        $gewollt = static fn (string $tail): string => (string) preg_replace_callback(
+            ['~<script>handleMessage\(("(?:[^"\\\\]++|\\\\.)*+")\)</script>\z~s', '~var statusColor = (\{.*?\}|\[\]);~'],
+            static fn (array $x): string => str_starts_with($x[0], 'var ')
+                ? 'var statusColor = ' . json_encode(array_map(static fn (string $c): string => $c === 'FFFFFFFFFFFFFFFF' ? '' : ltrim($c, '#'), json_decode($x[1], true))) . ';'
+                : '<script>handleMessage(' . json_encode($ohneSchrift(json_decode($x[1])), JSON_HEX_TAG | JSON_HEX_AMP) . ')</script>',
             $tail);
         unset($nachher['_eigenschaften'], $vorher['_eigenschaften']);
         check(array_keys($nachher) === array_keys($vorher) && count($nachher) === count(konfigurationen()), 'Both versions ran every configuration');
@@ -337,9 +364,10 @@ if ($alt === null) {
             ALTSTAND . ' turned the text "-1" from UpdateList into the invalid color FFFFFFFFFFFFFFFF');
         foreach ($nachher as $name => $konfiguration) {
             check($konfiguration['warnungen'] === [], $name . ': no warning');
-            check($konfiguration['updates'] === $vorher[$name]['updates'], $name . ': messages byte for byte as before');
+            check(array_map($ohneSchrift, $konfiguration['updates']) === array_map($ohneSchrift, $vorher[$name]['updates']),
+                $name . ': messages byte for byte as before (apart from the font sizes)');
             check($gewollt($konfiguration['tail']) === $gewollt($maskiert($korrigiert($vorher[$name]['tail']))),
-                $name . ': tile document byte for byte as before (apart from the # of the status colors)');
+                $name . ': tile document byte for byte as before (apart from font sizes and the # of the status colors)');
         }
         $html = static fn (string $dir): int => strlen((string) file_get_contents($dir . '/Wallbox/module.html'));
         echo 'Kacheldokument ' . ALTSTAND . ' / ohne Hook / mit Hook: ' . ($html($alt) + strlen($vorher['alle Variablen']['tail'])) . ' / '
