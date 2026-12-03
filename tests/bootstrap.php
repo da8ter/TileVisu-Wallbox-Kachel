@@ -260,7 +260,7 @@ function parts(TileVisuWallboxKachel $m): array
         throw new RuntimeException('Tile does not start with module.html');
     }
     $pattern = '~\A<script type="text/javascript">var statusImages = (?<statusImages>.*?);var statusColor = (?<statusColor>.*?);'
-        . 'var statusAnimation = (?<statusAnimation>.*?);var phasecount = (?<phasecount>.*?);var wallboxstatus = (?<wallboxstatus>.*?);</script>'
+        . 'var statusAnimation = (?<statusAnimation>.*?);var phasecount = (?<phasecount>.*?);var wallboxstatus = (?<wallboxstatus>.*?);(?:var statusRanges = (?<statusRanges>.*?);)?</script>'
         . '<script>window\.assets = \{\};\Rwindow\.assets\.img_goe_aus = (?<aus>"[^"\\\\]*");\Rwindow\.assets\.img_goe_an = (?<an>"[^"\\\\]*");\R</script>'
         . '<script>handleMessage\((?<state>"(?:[^"\\\\]++|\\\\.)*+")\)</script>\z~s';
     $tail = substr($html, strlen($base));
@@ -273,6 +273,7 @@ function parts(TileVisuWallboxKachel $m): array
         'html' => $html, 'tail' => $tail, 'raw' => $part,
         'statusImages' => $json($part['statusImages']), 'statusColor' => $json($part['statusColor']),
         'statusAnimation' => $json($part['statusAnimation']),
+        'statusRanges' => ($part['statusRanges'] ?? '') !== '' ? $json($part['statusRanges']) : null,
         'assets' => ['aus' => $json($part['aus']), 'an' => $json($part['an'])],
         'state' => $json($json($part['state'])),
     ];

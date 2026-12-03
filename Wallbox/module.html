@@ -795,6 +795,12 @@
                     case 'statusvalue': {
                         // Defensive: Fallback auf Index 0, falls ungültig
                         let index = value;
+                        // Wertanzeige mit Intervallen: Zeile des Bereichs, in dem der Wert liegt (Schlüssel = Untergrenze)
+                        if ((!statusImages || !statusImages[index]) && typeof statusRanges !== 'undefined') {
+                            const zahl = Number(value);
+                            const bereich = statusRanges.find(r => zahl >= r[0] && zahl <= r[1]);
+                            if (bereich) index = bereich[2];
+                        }
                         if (!statusImages || !statusImages[index]) index = 0;
                         // Bild entsprechend dem Status setzen
                         if (imageElem && window.assets) {

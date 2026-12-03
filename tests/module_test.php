@@ -98,6 +98,31 @@ $GLOBALS['variables'][101]['presentation'] = ['PRESENTATION' => '{3319437D-7CDE-
 $m->formFields = [];
 $m->UpdateList(101);
 check($m->formFields === $liste([]), 'A presentation without options gives an empty list (an old profile underneath does not count)');
+$intervalle = ['PRESENTATION' => '{3319437D-7CDE-699D-750A-3C6A3841FA75}', 'INTERVALS_ACTIVE' => true, 'INTERVALS' => json_encode([
+    ['IntervalMinValue' => 0, 'IntervalMaxValue' => 20, 'ConstantActive' => true, 'ConstantValue' => 'AUS', 'ColorActive' => true, 'ColorValue' => -1],
+    ['IntervalMinValue' => 21, 'IntervalMaxValue' => 100, 'ConstantActive' => true, 'ConstantValue' => 'AN', 'ColorActive' => true, 'ColorValue' => 0x00FF00],
+    ['IntervalMinValue' => 100.5, 'IntervalMaxValue' => 200, 'ConstantActive' => false, 'ConstantValue' => '', 'ColorActive' => false, 'ColorValue' => 0xFF0000],
+])];
+$GLOBALS['variables'][101]['presentation'] = $intervalle;
+$m->formFields = [];
+$m->UpdateList(101);
+check($m->formFields === $liste([['AUS', 0, -1], ['AN', 21, 0x00FF00], ['100.5 – 200', 100.5, -1]]), 'UpdateList takes the intervals of a value presentation (name = constant text or range, value = lower bound)');
+$GLOBALS['variables'][101]['presentation'] = ['INTERVALS_ACTIVE' => false] + $intervalle;
+$m->formFields = [];
+$m->UpdateList(101);
+check($m->formFields === $liste([]), 'Inactive intervals are ignored');
+$GLOBALS['variables'][101]['presentation'] = $intervalle;
+$m->properties['Status'] = 101;
+$m->properties['ProfilAssoziazionen'] = json_encode([
+    ['AssoziationName' => 'AUS', 'AssoziationValue' => 0, 'Bildauswahl' => 'goe_aus', 'StatusColor' => -1, 'Animation' => 'standby_animation'],
+    ['AssoziationName' => 'AN', 'AssoziationValue' => 21, 'Bildauswahl' => 'goe_an', 'StatusColor' => 0x00FF00, 'Animation' => 'laden_animation'],
+    ['AssoziationName' => 'Rest', 'AssoziationValue' => 100.5, 'Bildauswahl' => 'goe_an', 'StatusColor' => -1, 'Animation' => 'fertig_animation'],
+]);
+$teile = parts($m);
+check($teile['statusRanges'] === [[0, 20, 0], [21, 100, 21], [100.5, 200, '100.5']] && $teile['statusImages'] === ['0' => 'goe_aus', '21' => 'goe_an', '100.5' => 'goe_an'],
+    'Tile gets the interval ranges keyed like the mapping rows (fractional lower bound as text, not truncated)');
+$GLOBALS['variables'][101]['presentation'] = ['INTERVALS_ACTIVE' => false] + $intervalle;
+check(parts($m)['statusRanges'] === null, 'Without active intervals the tile gets no ranges (document as before)');
 unset($GLOBALS['variables'][101]['presentation']);
 $GLOBALS['variables'][101]['VariableProfile'] = 'Gelöscht';
 $m->formFields = [];

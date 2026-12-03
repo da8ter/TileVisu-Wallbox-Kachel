@@ -56,7 +56,7 @@ Eigenes Bild: Wallbox aus|Auswahl eines eigenen Bildes für den Wallboxzustand "
 __Wallbox-Status__
 Name     | Beschreibung
 -------- | ------------------
-Statusvariable|Variable, die den aktuellen Status der Wallbox wiedergibt. Die Zuordnung füllt sich beim Auswählen der Variable aus den Optionen ihrer Darstellung (Aufzählung, Wertanzeige mit Optionen) oder aus ihrem Variablenprofil, samt der dort eingestellten Farben.
+Statusvariable|Variable, die den aktuellen Status der Wallbox wiedergibt. Die Zuordnung füllt sich beim Auswählen der Variable aus den Optionen ihrer Darstellung (Aufzählung, Wertanzeige mit Optionen), aus den Intervallen einer Wertanzeige oder aus ihrem Variablenprofil, samt der dort eingestellten Farben. Bei Intervallen gilt eine Zeile für jeden Wert ihres Bereichs.
 Schriftgröße|Schriftgröße des Statustextes in Pixel (8 bis 36).
 Zuordnung|Zuweisung von Animation (Laden, Aus, Fertig, Warten, Fehler), Farbe und Bild je nach Wallbox-Status. Beim Laden zeigt die LED je Phase einen umlaufenden Schweif, der mit der Ladeleistung länger wird.
 

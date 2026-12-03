@@ -262,15 +262,14 @@ class TileVisuWallboxKachel extends IPSModuleStrict
         $statusMappingColor = [];
         $statusMappingAnimation = [];
         foreach ($assoziationsArray as $item) {
-            $statusMappingImage[$item['AssoziationValue']] = $item['Bildauswahl'];
+            $key = self::StatusKey($item['AssoziationValue']);
+            $statusMappingImage[$key] = $item['Bildauswahl'];
             // Zeilen aus UpdateList haben bis zur ersten Auswahl keine Animation: null wie bisher, aber ohne Warnung
-            $statusMappingAnimation[$item['AssoziationValue']] = $item['Animation'] ?? null;
-                      
+            $statusMappingAnimation[$key] = $item['Animation'] ?? null;
+
             // Zeilen aus UpdateList bis 1.1.0 tragen -1 als Text
             $color = (int) ($item['StatusColor'] ?? -1);
-            $statusMappingColor[$item['AssoziationValue']] = $color === -1 ? "" : sprintf('#%06X', $color);
-
-
+            $statusMappingColor[$key] = $color === -1 ? "" : sprintf('#%06X', $color);
         }
 
         $statusImagesJson = json_encode($statusMappingImage);
@@ -285,6 +284,17 @@ class TileVisuWallboxKachel extends IPSModuleStrict
         $phasecount = IPS_VariableExists($phasen) ? GetValue($phasen) : null;
         $images .= 'var phasecount = ' . (is_numeric($phasecount) ? (string) (int) $phasecount : 'null') . ';';
         $images .= 'var wallboxstatus = ' . (IPS_VariableExists($this->ReadPropertyInteger('Status')) ? (int)GetValue($this->ReadPropertyInteger('Status')) : 'null') . ';';
+        // Wertanzeige mit Intervallen: die Zeilen tragen die Untergrenze, die Kachel ordnet jeden Wert seinem Bereich zu
+        $ranges = [];
+        foreach ($this->StatusIntervals($this->ReadPropertyInteger('Status')) as $interval) {
+            $key = self::StatusKey($interval['IntervalMinValue']);
+            if (array_key_exists($key, $statusMappingImage) && is_numeric($interval['IntervalMaxValue'] ?? null)) {
+                $ranges[] = [$interval['IntervalMinValue'], $interval['IntervalMaxValue'], $key];
+            }
+        }
+        if ($ranges !== []) {
+            $images .= 'var statusRanges = ' . json_encode($ranges, JSON_HEX_TAG | JSON_HEX_AMP) . ';';
+        }
         $images .= '</script>';
 
         //var_dump(IPS_VariableExists($this->ReadPropertyInteger('Status')) ? GetValue($this->ReadPropertyInteger('Status')) : null);
@@ -592,8 +602,32 @@ class TileVisuWallboxKachel extends IPSModuleStrict
         return false;
     }
 
-    // Füllt die Statuszuordnung aus den Optionen der Darstellung (Aufzählung, Wertanzeige) oder aus dem Profil,
-    // samt deren Farbe (-1 = keine)
+    // Schlüssel einer Zuordnungszeile im Skriptblock: ganzzahlige Werte als Zahl wie bisher, ein Bruch als Text
+    // (ein Float als Array-Schlüssel würde abgeschnitten); JS findet beide über statusImages[Wert]
+    private static function StatusKey(mixed $value): int|string
+    {
+        if (is_float($value)) {
+            return floor($value) === $value ? (int) $value : (string) $value;
+        }
+        return is_bool($value) ? (int) $value : (is_int($value) ? $value : (string) $value);
+    }
+
+    // Intervalle einer Wertanzeige, nur wenn sie aktiv sind und eine Untergrenze tragen
+    private function StatusIntervals(int $StatusID): array
+    {
+        if (!IPS_VariableExists($StatusID)) {
+            return [];
+        }
+        $presentation = IPS_GetVariablePresentation($StatusID);
+        if (empty($presentation['INTERVALS_ACTIVE'])) {
+            return [];
+        }
+        $intervals = json_decode((string) ($presentation['INTERVALS'] ?? ''), true);
+        return is_array($intervals) ? array_values(array_filter($intervals, static fn ($i): bool => is_array($i) && is_numeric($i['IntervalMinValue'] ?? null))) : [];
+    }
+
+    // Füllt die Statuszuordnung aus den Optionen der Darstellung (Aufzählung, Wertanzeige), den Intervallen einer
+    // Wertanzeige oder aus dem Profil, samt deren Farbe (-1 = keine)
     public function UpdateList(int $StatusID): void
     {
         // Aufzählung und Profil: Color; Wertanzeige: ColorValue, nur wenn ColorActive
@@ -605,6 +639,14 @@ class TileVisuWallboxKachel extends IPSModuleStrict
             if (is_array($options)) {
                 foreach ($options as $option) {
                     $entries[] = [$option['Caption'] ?? '', $option['Value'] ?? null, $color($option)];
+                }
+            }
+            if ($entries === []) {
+                foreach ($this->StatusIntervals($StatusID) as $interval) {
+                    $name = !empty($interval['ConstantActive']) && ($interval['ConstantValue'] ?? '') !== ''
+                        ? (string) $interval['ConstantValue']
+                        : $interval['IntervalMinValue'] . ' – ' . ($interval['IntervalMaxValue'] ?? '');
+                    $entries[] = [$name, $interval['IntervalMinValue'], $color($interval)];
                 }
             }
             if ($entries === []) {
